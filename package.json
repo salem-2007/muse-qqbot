@@ -1,0 +1,21 @@
+{
+  "name": "muse-qqbot",
+  "version": "1.0.0",
+  "description": "Muse adapter for the Tencent official QQ Bot Open Platform, built on @tencent-connect/qqbot-nodejs.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "qqbot": "./bin/qqbot.mjs"
+  },
+  "dependencies": {
+    "@tencent-connect/qqbot-connector": "1.2.0",
+    "@tencent-connect/qqbot-nodejs": "1.0.6",
+    "qrcode": "1.5.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/salem-2007/muse-qqbot.git"
+  }
+}

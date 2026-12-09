@@ -1,0 +1,10 @@
+# 凭据与运行状态，绝不进仓库
+.env
+state.json
+messages.jsonl
+downloads/
+watch.log
+watch.pid
+qr.png
+qr-*.png
+node_modules/
