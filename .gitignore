@@ -1,10 +1,15 @@
-# 凭据与运行状态，绝不进仓库
-.env
-state.json
-messages.jsonl
-downloads/
-watch.log
-watch.pid
-qr.png
-qr-*.png
+data/
 node_modules/
+*.log
+*.out
+*.pid
+*.sock
+*.png
+*.pem
+*.key
+*.env
+.env.*
+credentials*
+qq.json
+weixin.json
+weixin-login.json

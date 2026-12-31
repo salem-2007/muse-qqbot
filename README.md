@@ -1,91 +1,73 @@
-# muse-qqbot
+# muse-qqbot — 微信 / QQ 双适配器 for Muse
 
-给 Muse 接入 QQ 官方机器人平台的适配器。传输层取自腾讯官方龙虾插件
-[tencent-connect/openclaw-qqbot](https://github.com/tencent-connect/openclaw-qqbot)
-v2.0.4（只留 QQ 通道），智能体换成 Muse，不用 OpenClaw。
+把腾讯官方 OpenClaw 通道插件适配到 Muse 本地层：不用 OpenClaw，微信和 QQ 两个渠道都能收发消息、图片、语音，带上下文、引用回复、主动消息、跨渠道分享和定时提醒。
 
-## 原理
+上游（MIT）：微信 `@tencent-weixin/openclaw-weixin` 2.4.10、QQ `@tencent-connect/openclaw-qqbot` 2.0.5。协议实现对照上游源码，适配层为本仓库代码。
 
-QQ → WebSocket → 常驻监听 → 写进本机 `messages.jsonl` → Muse 回复 →
-适配器把回复发回 QQ。私聊直接回，群里 @ 才回。
+## 功能
 
-## 准备
+| 能力 | 微信 | QQ |
+|---|---|---|
+| 文字收发 | ✅ | ✅ |
+| 图片收发 | ✅（CDN 解密/加密） | ✅（富媒体上传） |
+| 语音接收转写 | ✅ | ✅ |
+| 语音发送 | ✅（SILK） | ✅ |
+| 文件/视频接收 | ✅ | ✅ |
+| 会话上下文 | ✅ 按发送者维护 | ✅ |
+| 引用回复 | ✅ 自动判断（最新不引用、指定旧消息才引用） | ✅ |
+| 主动消息 | ✅ 开关门控+限流 | ✅ |
+| 跨渠道分享 | ✅ 微信↔QQ 文本/图片互转 | ✅ |
+| 定时提醒 | ✅ 到点主动推送 | ✅ |
+| 自动回复 | ✅ 开关门控 | ✅ |
 
-- Node.js 20 以上、npm
-- 一个已实名 QQ 号，在 [QQ 开放平台](https://q.qq.com) 创建机器人，拿到 AppID
-- 一台能常驻的服务器
+外发功能全部开关门控，默认关闭：`share` / `greeting` / `autoReply` / `proactiveMessage` / `comment`，见 `config.json`。
 
 ## 安装
+
+要求 Node.js 22.15+、Python 3。
 
 ```bash
 git clone https://github.com/salem-2007/muse-qqbot.git
 cd muse-qqbot
-npm install
-node bin/qqbot.mjs doctor
+./install.sh
 ```
 
-## 扫码连接
+## 登录
+
+微信（个人号扫码，私聊）：
 
 ```bash
-node bin/qqbot.mjs login --persist --listen-seconds 60 --timeout-seconds 180
+bin/weixin weixin-login   # 生成二维码图片，手机微信扫码确认
+bin/weixin weixin-status
 ```
 
-手机 QQ 扫屏幕上的二维码，只拿 AppID + AppSecret，不输密码。
-扫码会轮换密钥，旧的当场作废。扫完验证：
+QQ（官方机器人，扫码绑定或 AppID/AppSecret）：
 
 ```bash
-node bin/qqbot.mjs me
+bin/qq qq-status
 ```
 
-显示 token 有效才算接通。
+凭证只存本地 `data/channels/`（0600），不进仓库、不打印。
 
-## 常驻在线
+## 使用
 
 ```bash
-bash bin/watch.sh
+bin/muse status                 # 双渠道状态与开关
+bin/muse channel weixin weixin-monitor   # 微信常驻监听，消息落盘 data/channels/
+bin/muse channel qq qq-monitor           # QQ 常驻监听
+bin/muse remind add --help      # 定时提醒
+bin/muse share --help           # 跨渠道分享
+npm test && python3 -m unittest  # 测试（mock，不连真实平台）
 ```
 
-看门狗每 1 分钟查一次进程，死了拉起；再配一个每 5 秒扫消息日志的
-hook，有新消息就唤醒 Muse 回复。WebSocket 只许一个监听进程。
+收到的消息落盘 `data/channels/{weixin,qq}-messages.jsonl`，图片/语音存 `data/channels/media/`。配合 Muse 的自定义连接器与消息桥 hooks，可实现新消息唤醒 agent、自动回复。
 
-## 指令
+## 安全
 
-| 指令 | 用途 |
-| --- | --- |
-| `/start` | 打招呼 |
-| `/help` | 看指令表 |
-| `/sid` | 查自己的 openid |
-| `/search <关键词>` | Muse 联网搜网页 |
+- 凭证 0600 本地存储，日志不含凭证与发送者 ID
+- 发送需开关开启 + 显式确认双重门控，主动消息限流防刷屏
+- 附件下载只允许 HTTPS
 
-授权默认谁都不能用：陌生人发 `/sid` 拿 openid，owner 用
-`/allow <openid>` 授权后才能聊；`/revoke` 取消，`/allowed` 查看名单。
+## License
 
-常用命令：`send` 发文本，`send-file` 发图片/文件，`download` 下载收到的
-图片（QQ 图片服务器首字节要 92 秒左右，收图慢是正常的），`summary-data`
-看最近的消息。
-
-后台资料在开放平台管理页改：昵称、头像、简介、隐私协议、高级设置里的
-菜单与指令（`/start /help /sid /search`）。个人认证开不了好友/群聊公开
-开关，只有管理员和体验成员能用。
-
-## 隐私
-
-- AppSecret 绝不写进聊天、文档、日志、截图；只扫码取密钥。
-- 凭据只存 `.env`（权限 600），删 `.env` 即断开；`.env`、`state.json`、
-  `messages.jsonl`、`downloads/`、`watch.log` 都已在 `.gitignore` 里。
-- 平台白名单必须留空：出口 IP 会轮换，加固定 IP 会把机器人挡外面。
-- 未授权的消息不回、不记正文；图片链接带 `rkey`，完整链接只留本机日志。
-- 只收集回复要用的 openid、消息内容、附件。
-
-## 排错
-
-- 不回先看监听进程在不在，不在就 `bash bin/watch.sh`。
-- `me` 报白名单错，先看白名单是不是空的。
-- 报 401 或 `invalid appid or secret`，重新扫码，别用旧密钥硬试。
-- 群回复不要带引用，会报 `msg_id` 无效。
-
-详细说明见 [docs/CONNECTOR.md](docs/CONNECTOR.md)。
-
-## 许可证
-
-MIT。传输层思路来自 `tencent-connect/openclaw-qqbot`（MIT），代码为原创实现。
+MIT。上游腾讯插件同为 MIT，见 `adapters/*/UPSTREAM-LICENSE`。

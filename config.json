@@ -1,0 +1,18 @@
+{
+  "version": "muse-2.0.0",
+  "upstream": {
+    "weixin": "@tencent-weixin/openclaw-weixin@2.4.10",
+    "qq": "@tencent-connect/openclaw-qqbot@2.0.5"
+  },
+  "outbound": {
+    "share": false,
+    "greeting": false,
+    "autoReply": false,
+    "proactiveMessage": false,
+    "comment": false
+  },
+  "channels": {
+    "weixin": {"status": "not_logged_in", "credentialConfigured": false},
+    "qq": {"status": "missing_credentials", "appIdConfigured": false, "secretConfigured": false}
+  }
+}
